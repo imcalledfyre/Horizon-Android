@@ -29,7 +29,7 @@ or clearing its storage removes them.
 
 ### Android 7 compatibility build
 
-An experimental API 24 build is available with `python tools/android_build.py --abi arm64-v8a --min-sdk 24 --public` (use `armeabi-v7a` for 32-bit devices). It deliberately disables AAudio and native `.hmod` runtime, both of which require newer Android APIs. The regular Android 9+ APKs are unchanged. The **Android 7 compatibility APK** GitHub Actions workflow builds both ARM ABIs and uploads each APK as an artifact.
+An experimental API 24 build is available with `python tools/android_build.py --abi arm64-v8a --min-sdk 24 --public` (use `armeabi-v7a` for 32-bit devices). It deliberately disables AAudio and native `.hmod` runtime, both of which require newer Android APIs. The regular Android 9+ APKs are unchanged. The **Android 7 compatibility APK** GitHub Actions workflow builds both ARM ABIs, uploads run artifacts, and publishes successful builds as GitHub prereleases. These are development-channel APKs, not stable releases.
 
 A matching CPU architecture alone does not establish graphics-driver or memory
 compatibility. Legacy GPU testing remains in progress. When a shared atlas cannot

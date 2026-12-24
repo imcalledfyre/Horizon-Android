@@ -113,3 +113,37 @@ jobs:
           path: dist/
           if-no-files-found: error
           retention-days: 14
+
+
+  publish-prerelease:
+    needs: build
+    if: github.ref == 'refs/heads/android'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+      - name: Assemble release assets
+        run: |
+          set -euo pipefail
+          mkdir release
+          cp artifacts/horizon-android7-arm64-v8a/Horizon-Android-Android7-arm64-v8a.apk release/
+          cp artifacts/horizon-android7-armeabi-v7a/Horizon-Android-Android7-armeabi-v7a.apk release/
+          cp artifacts/horizon-android7-arm64-v8a/BUILD.json release/BUILD-arm64-v8a.json
+          cp artifacts/horizon-android7-armeabi-v7a/BUILD.json release/BUILD-armeabi-v7a.json
+          cp artifacts/horizon-android7-arm64-v8a/LICENSE.txt release/
+          cp artifacts/horizon-android7-arm64-v8a/THIRD_PARTY_NOTICES.md release/
+          (cd release && sha256sum *.apk > SHA256SUMS.txt)
+      - name: Publish experimental GitHub prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="android7-${GITHUB_RUN_ID}"
+          title="Horizon Android 7 experimental builds #${GITHUB_RUN_NUMBER}"
+          gh release view "$tag" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || \
+            gh release create "$tag" -R "$GITHUB_REPOSITORY" --prerelease --latest=false \
+              --title "$title" \
+              --notes "Experimental Android 7 (API 24) APKs for ARM64 and ARMv7. Audio and native .hmod support are disabled. These are development-channel APKs, not stable releases."
+          gh release upload "$tag" -R "$GITHUB_REPOSITORY" --clobber release/*
