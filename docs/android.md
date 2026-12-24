@@ -27,6 +27,10 @@ or clearing its storage removes them.
 | `armeabi-v7a` | 8.1 / API 27 | Not included; experimental legacy build |
 | `x86` | 8.1 / API 27 | Not included; experimental legacy build |
 
+### Android 7 compatibility build
+
+An experimental API 24 build is available with `python tools/android_build.py --abi arm64-v8a --min-sdk 24 --public` (use `armeabi-v7a` for 32-bit devices). It deliberately disables AAudio and native `.hmod` runtime, both of which require newer Android APIs. The regular Android 9+ APKs are unchanged. The **Android 7 compatibility APK** GitHub Actions workflow builds both ARM ABIs and uploads each APK as an artifact.
+
 A matching CPU architecture alone does not establish graphics-driver or memory
 compatibility. Legacy GPU testing remains in progress. When a shared atlas cannot
 fit the adapter, Android reduces static atlas sprites while retaining font pixels,

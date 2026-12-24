@@ -46,6 +46,14 @@ def save_crash_symbols(library, stripped, abi, objcopy, revision):
     print(f'Private crash symbols: {symbols}', flush=True)
 
 
+def android_features(abi, min_sdk):
+    if min_sdk < 26:
+        return ['--no-default-features']
+    if abi in ('armeabi-v7a', 'x86'):
+        return ['--no-default-features', '--features', 'audio']
+    return []
+
+
 def generated_engine_file(name):
     path = Path(name)
     if len(path.parts) == 1:
@@ -96,6 +104,7 @@ def engine_data(public=False):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--abi', choices=TARGETS, default='arm64-v8a')
+    parser.add_argument('--min-sdk', type=int, help='Override the APK and native minimum Android API (24..35)')
     parser.add_argument('--sdk', type=Path, default=os.environ.get('ANDROID_HOME') or Path(os.environ.get('LOCALAPPDATA', str(Path.home()))) / 'Android/Sdk')
     parser.add_argument('--java-home', type=Path, default=os.environ.get('JAVA_HOME') or 'C:/Program Files/Android/Android Studio/jbr')
     parser.add_argument('--ndk-version', help='Select an installed NDK version explicitly (CI reproducibility)')
@@ -112,6 +121,8 @@ def main():
     parser.add_argument('--clippy', action='store_true', help='Run Android Clippy with warnings denied')
     parser.add_argument('--bootstrap', type=Path, help=argparse.SUPPRESS)  # Old scripts: no longer used.
     args = parser.parse_args()
+    if args.min_sdk is not None and not 24 <= args.min_sdk <= 35:
+        parser.error('--min-sdk must be in 24..35')
     if args.dev_build is not None:
         if not args.public or not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9.-]{0,63}', args.dev_build):
             parser.error('--dev-build requires --public and a short alphanumeric/dot/dash label')
@@ -137,12 +148,12 @@ def main():
         raise FileNotFoundError('Requested Android build-tools or NDK version is not installed')
     ndk = ndk_root / 'toolchains/llvm/prebuilt' / ('windows-x86_64' if os.name == 'nt' else 'linux-x86_64')
     target = TARGETS[args.abi]
-    # NDK spells the ARMv7 compiler triple differently from Rust. Android 8.1
-    # is the legacy build's floor; the modern builds keep their existing floor.
+    # NDK spells the ARMv7 compiler triple differently from Rust. Android 7
+    # predates AAudio, so its compatibility build has no audio or native mods.
     compiler_target = 'armv7a-linux-androideabi' if args.abi == 'armeabi-v7a' else target
     legacy = args.abi in ('armeabi-v7a', 'x86')
-    min_sdk = 27 if legacy else 28
-    features = ['--no-default-features', '--features', 'audio'] if legacy else []
+    min_sdk = args.min_sdk if args.min_sdk is not None else (27 if legacy else 28)
+    features = android_features(args.abi, min_sdk)
     manifests = [(['-p', 'horizon-android'], features)]
     environment = dict(os.environ)
     environment['PATH'] = os.pathsep.join([str(ndk / 'bin'), str(args.java_home / 'bin'), environment['PATH']])

@@ -8,12 +8,19 @@ def releaseKeyAlias = System.getenv('HORIZON_ANDROID_KEY_ALIAS')
 def releaseKeyPassword = System.getenv('HORIZON_ANDROID_KEY_PASSWORD')
 def hasReleaseKey = releaseKeyStore && releaseKeyStorePassword && releaseKeyAlias && releaseKeyPassword
 
+def minSdkVersion = providers.gradleProperty('minSdk').getOrElse('28').toInteger()
+
+def documentsProviderClass = minSdkVersion >= 26
+        ? 'dev.horizon.android.HorizonDocumentsProviderApi26'
+        : 'dev.horizon.android.HorizonDocumentsProvider'
+
 android {
     namespace 'dev.horizon.android'
     compileSdk 35
     defaultConfig {
         applicationId providers.gradleProperty('appId').getOrElse('com.goydevv.horizon')
-        minSdk providers.gradleProperty('minSdk').getOrElse('28').toInteger()
+        minSdk minSdkVersion
+        manifestPlaceholders = [documentsProviderClass: documentsProviderClass]
         targetSdk 35
         versionCode providers.gradleProperty('devVersionCode').getOrElse('31').toInteger()
         versionName '1.0.2' + (providers.gradleProperty('devVersionCode').isPresent() ? '-dev.' + providers.gradleProperty('devBuild').get() : '')
@@ -53,6 +60,9 @@ android {
     }
     sourceSets.main {
         java.srcDirs = ['java']
+        if (minSdkVersion < 26) {
+            java.exclude 'dev/horizon/android/HorizonDocumentsProviderApi26.java'
+        }
         manifest.srcFile 'AndroidManifest.xml'
         jniLibs.srcDirs = ['../../.local/android/gradle-jni']
         assets.srcDirs = ['../../.local/android/gradle-assets']

@@ -40,6 +40,10 @@ class ReleaseAuditTests(unittest.TestCase):
         build_spec = importlib.util.spec_from_file_location('android_build', Path(__file__).resolve().parents[1] / 'tools/android_build.py')
         build = importlib.util.module_from_spec(build_spec)
         build_spec.loader.exec_module(build)
+        self.assertEqual(build.android_features('arm64-v8a', 24), ['--no-default-features'])
+        self.assertEqual(build.android_features('armeabi-v7a', 24), ['--no-default-features'])
+        self.assertEqual(build.android_features('arm64-v8a', 28), [])
+        self.assertEqual(build.android_features('armeabi-v7a', 27), ['--no-default-features', '--features', 'audio'])
         self.assertTrue(build.generated_engine_file('worldgen/blocks/structure-blocks.json'))
         self.assertFalse(build.generated_engine_file('worldgen/structure/minecraft/village/test.nbt'))
         with tempfile.TemporaryDirectory() as folder, patch.dict(sys.modules, {'android_build': build}):

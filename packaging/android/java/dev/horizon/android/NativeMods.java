@@ -1,10 +1,12 @@
 package dev.horizon.android;
 
 import android.content.Context;
+import java.io.ByteArrayOutputStream;
 import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -44,10 +46,13 @@ final class NativeMods {
         File build = new File(dir, key);
         File library = new File(build, LIBRARY);
         try {
-            if (Files.isSymbolicLink(build.toPath())
-                    || Files.isSymbolicLink(library.toPath())
+            String root = dir.getCanonicalPath() + File.separator;
+            String buildPath = build.getCanonicalPath();
+            String libraryPath = library.getCanonicalPath();
+            if (!buildPath.equals(build.getAbsolutePath())
+                    || !libraryPath.equals(library.getAbsolutePath())
                     || !library.isFile()
-                    || !library.getCanonicalPath().startsWith(dir.getCanonicalPath() + File.separator)) {
+                    || !libraryPath.startsWith(root)) {
                 return null;
             }
         } catch (IOException e) {
@@ -147,8 +152,14 @@ final class NativeMods {
 
     /** A small text file's trimmed contents, null when it cannot be read. */
     private static String read(File file) {
-        try {
-            return new String(Files.readAllBytes(file.toPath()), StandardCharsets.UTF_8).trim();
+        try (FileInputStream in = new FileInputStream(file);
+                ByteArrayOutputStream bytes = new ByteArrayOutputStream()) {
+            byte[] buffer = new byte[1024];
+            int count;
+            while ((count = in.read(buffer)) != -1) {
+                bytes.write(buffer, 0, count);
+            }
+            return new String(bytes.toByteArray(), StandardCharsets.UTF_8).trim();
         } catch (IOException e) {
             return null;
         }
@@ -156,8 +167,13 @@ final class NativeMods {
 
     private static void write(File file, String text) {
         try {
-            file.getParentFile().mkdirs();
-            Files.write(file.toPath(), text.getBytes(StandardCharsets.UTF_8));
+            File parent = file.getParentFile();
+            if (parent != null) {
+                parent.mkdirs();
+            }
+            try (FileOutputStream out = new FileOutputStream(file)) {
+                out.write(text.getBytes(StandardCharsets.UTF_8));
+            }
         } catch (IOException e) {
             // Best effort: the count or notice is lost.
         }

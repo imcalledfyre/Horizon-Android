@@ -13,7 +13,7 @@ import org.json.JSONException;
 import org.json.JSONObject;
 
 /** Android SAF adapter only. The allowlist, paths and file operations live in Rust. */
-public final class HorizonDocumentsProvider extends DocumentsProvider {
+public class HorizonDocumentsProvider extends DocumentsProvider {
     private static final String[] ROOT_COLUMNS = {
         "root_id", "document_id", "title", "flags", "mime_types", "icon"
     };
@@ -29,7 +29,7 @@ public final class HorizonDocumentsProvider extends DocumentsProvider {
         System.loadLibrary("horizon_android");
         return true;
     }
-    private String call(String operation, String id, String arg) throws FileNotFoundException {
+    protected final String call(String operation, String id, String arg) throws FileNotFoundException {
         return nativeCall(getContext().getFilesDir().getAbsolutePath(), operation, id, arg);
     }
     private Cursor query(String operation, String id, String[] projection, String[] defaults)
@@ -81,15 +81,6 @@ public final class HorizonDocumentsProvider extends DocumentsProvider {
     @Override public boolean isChildDocument(String parent, String child) {
         try { return "true".equals(call("child", parent, child)); }
         catch (FileNotFoundException error) { return false; }
-    }
-    @Override public DocumentsContract.Path findDocumentPath(String parent, String child)
-            throws FileNotFoundException {
-        try {
-            JSONArray ids = new JSONArray(call("path", child, parent == null ? "" : parent));
-            java.util.ArrayList<String> path = new java.util.ArrayList<>();
-            for (int i = 0; i < ids.length(); i++) path.add(ids.getString(i));
-            return new DocumentsContract.Path(parent == null ? "horizon" : null, path);
-        } catch (JSONException error) { throw new FileNotFoundException("Invalid document path"); }
     }
     @Override public ParcelFileDescriptor openDocument(String id, String mode, CancellationSignal signal)
             throws FileNotFoundException {

@@ -92,6 +92,8 @@ python3 tools/android_build.py --abi armeabi-v7a --profile release
 
 The output APK will be generated under `packaging/android/build/outputs/apk/`.
 
+An experimental Android 7 (API 24) compatibility build is available through the **Android 7 compatibility APK** GitHub Actions workflow. It omits sound and native `.hmod` support; the normal Android 9+ builds are unchanged.
+
 For complete developer documentation, see [docs/android.md](docs/android.md).
 
 ---
